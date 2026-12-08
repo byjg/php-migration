@@ -41,7 +41,14 @@ Status: complete
 
 ### create / install
 
-Create the migration version tracking table in your database. This should be run once before any migrations.
+Create the migration version tracking table in your database, with version 0 in status `unknown`.
+Use it once, to start versioning an **existing** database. In that case `base.sql` is a dump of the schema
+that is already in the database, which is why it is not executed.
+
+:::warning
+`create` / `install` does **not** execute `base.sql`, and neither do `update` and `up` afterwards.
+For a new, empty database use [`reset`](#reset) instead.
+:::
 
 ```bash
 vendor/bin/migrate create --connection <uri> [options]
@@ -57,6 +64,11 @@ vendor/bin/migrate create -c mysql://user:pass@localhost/mydb
 ### reset
 
 Reset the database to the base schema (from `base.sql`) and optionally migrate to a specific version.
+This is the command to run first on a **new**, empty database: it is the only command that executes `base.sql`.
+
+:::danger
+`reset` drops the database and creates it again. All data is lost.
+:::
 
 ```bash
 vendor/bin/migrate reset --connection <uri> [options]

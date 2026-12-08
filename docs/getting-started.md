@@ -67,19 +67,48 @@ $migration->addCallbackProgress(function ($action, $currentVersion, $fileInfo) {
     echo "$action, $currentVersion, ${fileInfo['description']}\n";
 });
 
-// Create version table (first time only)
-$migration->createVersion();
+// First run only, pick ONE (see "First run" below):
+$migration->reset();             // new database: runs base.sql (drops the database first!)
+// $migration->createVersion();  // existing database: only starts tracking, base.sql is NOT run
 
 // Run migrations
 $migration->update();
 ```
+
+## First run: new database vs existing database
+
+The first command depends on whether the database already exists:
+
+- **Existing database:** `base.sql` is just a dump of the schema that is already in the database, kept so a
+  new environment can be built from scratch. Running it again would recreate what is already there, so
+  `create` / `install` never runs it: it only starts tracking versions from 0.
+- **New, empty database:** nothing is there yet, so `base.sql` has to be executed. That is what `reset` is
+  for: it erases everything and builds the database from `base.sql`.
+
+| Situation | First command | What it does |
+|-----------|---------------|--------------|
+| **New database** (empty, or one you can throw away) | `reset` / `$migration->reset()` | Drops and recreates the database, creates the version table, runs `base.sql`, sets version 0 as `complete`, then runs all migrations |
+| **Existing database** (`base.sql` is a dump of it) | `create` / `install` / `$migration->createVersion()` | Only creates the version table with version 0 as `unknown`. `base.sql` is **not** executed |
+
+After the first run, use `update` (or `up` / `down`) to apply new migrations. `update` and `up` start
+from the version after the current one, so they never execute `base.sql`.
+
+:::danger
+`reset` drops the database. Use it only on a new database or one whose data you can lose, never as a routine
+command in production.
+:::
 
 ## CLI Usage
 
 Alternatively, you can use the built-in command-line tool:
 
 ```bash
-# Create version table
+# First run on a NEW database: runs base.sql and all migrations (drops the database first!)
+vendor/bin/migrate reset \
+  --connection mysql://user:pass@localhost/database \
+  --path /path/to/migrations
+
+# OR first run on an EXISTING database: only creates the version table (base.sql is not run)
 vendor/bin/migrate create \
   --connection mysql://user:pass@localhost/database \
   --path /path/to/migrations
