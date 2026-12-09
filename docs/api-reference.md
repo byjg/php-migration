@@ -53,13 +53,13 @@ public function updateTableVersion(): void
 public function reset(?int $upVersion = null): void
 
 // Migrate up to specific version
-public function up(?int $version = null, bool $force = false): void
+public function up(?int $upVersion = null, bool $force = false): void
 
 // Migrate down to specific version
-public function down(?int $version = null, bool $force = false): void
+public function down(?int $upVersion = null, bool $force = false): void
 
 // Smart migration up or down to target version
-public function update(?int $version = null, bool $force = false): void
+public function update(?int $upVersion = null, bool $force = false): void
 ```
 
 #### Configuration

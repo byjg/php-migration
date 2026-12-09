@@ -41,7 +41,7 @@ The library supports the following databases:
 4. Transaction Limitations:
 
 :::warning MySQL Transaction Limitations
-MySQL does not support DDL (Data Definition Language) statements within transactions. Any transaction settings will be ignored for DDL operations like CREATE TABLE, ALTER TABLE, etc.
+MySQL does not support DDL (Data Definition Language) statements within transactions, so migrations on MySQL never run inside a transaction, even when transactions are enabled.
 :::
 
 ### PostgreSQL
@@ -60,7 +60,7 @@ MySQL does not support DDL (Data Definition Language) statements within transact
 
 3. Transaction Support:
    - Full DDL transaction support
-   - Recommended to use transactions for migrations
+   - Recommended to use transactions for migrations (`withTransactionEnabled()`; the CLI enables them unless `--no-transaction`)
 
 ### SQLite
 
@@ -77,7 +77,7 @@ MySQL does not support DDL (Data Definition Language) statements within transact
 
 3. Transaction Support:
    - Full DDL transaction support
-   - Transactions enabled by default
+   - Transactions are used when enabled (`withTransactionEnabled()`; the CLI enables them unless `--no-transaction`)
 
 ### SQL Server
 

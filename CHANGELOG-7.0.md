@@ -1,8 +1,5 @@
 # Changelog - Version 7.0
 
-> **Status: in development.** This document tracks changes landing on the `7.0` branch.
-> Nothing here is released yet, and the contents may still change.
-
 ## Overview
 
 Version 7.0 upgrades the library to `byjg/anydataset-db` 7.0, which introduced a major API redesign: query execution moved from the database driver to the new `DatabaseExecutor` class. Starting with this release, the migration library version is aligned with the `byjg/anydataset-db` major version.
@@ -43,7 +40,7 @@ $value = $migration->getExecutor()->getScalar("select ...");
 
 ### Unchanged
 
-- PHP requirement is now `>=8.3 <8.7` (see Requirements below)
+- PHP 8.3 is still the minimum; 8.6 is now supported as well (see Requirements below)
 - `getDbDriver()` is still available on `Migration` and `DatabaseInterface` for connection and transaction control (`beginTransaction`, `commitTransaction`, `rollbackTransaction`)
 - Migration scripts, folder structure, CLI usage, and connection strings are unaffected
 
@@ -75,6 +72,10 @@ names a case (or reads `->name`) has to be updated.
 - SQLite `dropDatabase()`, used by `reset`, dropped each table, index, view and trigger by its
   bare name, so a name that is a reserved word (e.g. a table called `transaction`) failed with
   `near "transaction": syntax error`. The names are now quoted.
+
+- CLI: every command required `base.sql`, so `migrate version -c <uri>` (or `create`, `up`, `down`,
+  `update`) without `-p` failed with `Migration script './base.sql' not found`. Only `reset`, the
+  one command that runs `base.sql`, requires it now (`--no-base` still skips the check).
 
 ## Upgrade Path from 6.x to 7.x
 
@@ -144,9 +145,6 @@ This project continues to be licensed under the MIT License.
 
 - `byjg/anydataset-db` is now `^7.0`.
 
-While 7.0 is unreleased these resolve to `7.0.x-dev` from each component's
-`7.0` branch, via `minimum-stability: dev` with `prefer-stable: true`.
-
 ## Toolchain
 
 - PHPUnit updated to `^12.5`.
@@ -170,3 +168,4 @@ While 7.0 is unreleased these resolve to `7.0.x-dev` from each component's
 ## Housekeeping
 
 - `phpunit.xml.dist` renamed to `phpunit.xml`.
+- The `example/` folder moved to `tests/fixtures/`.

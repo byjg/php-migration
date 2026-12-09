@@ -154,7 +154,7 @@ vendor/bin/migrate update -c mysql://user:pass@localhost/mydb --version 7
 | `--version <n>` / `-u <n>` | Target version for migration |
 | `--force` | Force migration even if database is in partial state |
 | `--no-transaction` | Disable transaction support |
-| `--no-base` | Skip base.sql validation |
+| `--no-base` | `reset` only: do not require `base.sql` |
 
 ### Output Options
 
@@ -260,11 +260,11 @@ Add migration scripts to your `composer.json`:
 ```json
 {
   "scripts": {
-    "migrate:version": "migrate version --connection ${MIGRATE_CONNECTION:-mysql://root@localhost/mydb}",
-    "migrate:up": "migrate up --connection ${MIGRATE_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
-    "migrate:down": "migrate down --connection ${MIGRATE_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
-    "migrate:reset": "migrate reset --connection ${MIGRATE_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
-    "migrate:create": "migrate create --connection ${MIGRATE_CONNECTION:-mysql://root@localhost/mydb}"
+    "migrate:version": "migrate version --connection ${MIGRATION_CONNECTION:-mysql://root@localhost/mydb}",
+    "migrate:up": "migrate up --connection ${MIGRATION_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
+    "migrate:down": "migrate down --connection ${MIGRATION_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
+    "migrate:reset": "migrate reset --connection ${MIGRATION_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
+    "migrate:create": "migrate create --connection ${MIGRATION_CONNECTION:-mysql://root@localhost/mydb}"
   }
 }
 ```
@@ -333,7 +333,7 @@ For scripts that accept parameters:
 ```json
 {
   "scripts": {
-    "migrate": "migrate --connection ${MIGRATE_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
+    "migrate": "migrate --connection ${MIGRATION_CONNECTION:-mysql://root@localhost/mydb} --path ./database/migrations",
     "migrate:version": "@migrate version",
     "migrate:up": "@migrate up",
     "migrate:to": "@migrate update"
@@ -382,8 +382,8 @@ For continuous integration:
 ```json
 {
   "scripts": {
-    "migrate:up": "migrate up --connection ${MIGRATE_CONNECTION} --path ./database/migrations -vv",
-    "migrate:reset": "migrate reset --connection ${MIGRATE_CONNECTION} --path ./database/migrations -vv"
+    "migrate:up": "migrate up --connection ${MIGRATION_CONNECTION} --path ./database/migrations -vv",
+    "migrate:reset": "migrate reset --connection ${MIGRATION_CONNECTION} --path ./database/migrations -vv"
   }
 }
 ```
@@ -443,7 +443,7 @@ vendor/bin/migrate down -c sqlite:///./dev.db -p ./migrations --version 3
 
 ```bash
 # Using environment variable for security
-export MIGRATE_CONNECTION="mysql://app_user:${DB_PASSWORD}@db.example.com/production"
+export MIGRATION_CONNECTION="mysql://app_user:${DB_PASSWORD}@db.example.com/production"
 
 # Update to specific version with transaction support (default)
 vendor/bin/migrate update --path /app/migrations --version 42 -v
@@ -472,7 +472,7 @@ The CLI expects the following directory structure:
 ```text
 <migration-path>
     |
-    +-- base.sql           # Initial database schema (required by default)
+    +-- base.sql           # Initial database schema (required by `reset`)
     |
     +-- /migrations
             |
@@ -484,12 +484,13 @@ The CLI expects the following directory structure:
             |
             +-- /down      # Scripts to downgrade versions (optional)
                  |
-                 +-- 1.sql
-                 +-- 2-add-users.sql
-                 +-- 3.sql
+                 +-- 0.sql      # Reverts 1 -> 0
+                 +-- 1.sql      # Reverts 2 -> 1
+                 +-- 2.sql      # Reverts 3 -> 2
 ```
 
-Use `--no-base` flag if you don't have a `base.sql` file.
+Only `reset` requires `base.sql`: use `reset --no-base` if you don't have one. The other commands do not
+run `base.sql` and work without it.
 
 ## Exit Codes
 
@@ -518,6 +519,6 @@ If you were using the separate `byjg/migration-cli` package, here are the main d
 - **No Symfony Console dependency** - Pure PHP implementation
 - **Consistent option syntax** - All options use `--option value` format
 - **Better verbosity control** - Three levels: `-v`, `-vv`, `-vvv`
-- **Environment variable support** - `MIGRATE_CONNECTION` for easier automation
+- **Environment variable support** - `MIGRATION_CONNECTION` for easier automation
 - **Improved error messages** - Clearer error reporting
 - **Help system** - Built-in help with `--help` flag

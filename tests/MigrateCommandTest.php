@@ -277,4 +277,40 @@ SQL
 
         $this->assertEquals(1, $exitCode);
     }
+
+    public function testCommandsWithoutBaseSql(): void
+    {
+        unlink($this->testDir . '/base.sql');
+        file_put_contents($this->testDir . '/migrations/up/1.sql', 'CREATE TABLE users (id INTEGER PRIMARY KEY);');
+        file_put_contents($this->testDir . '/migrations/down/0.sql', 'DROP TABLE users;');
+
+        foreach (['create', 'version', 'up', 'down', 'update'] as $command) {
+            $exitCode = $this->runCommand([
+                $command,
+                '-c', 'sqlite://' . $this->dbPath,
+                '-p', $this->testDir
+            ]);
+
+            $this->assertEquals(0, $exitCode, "Command '$command' must not require base.sql");
+        }
+
+        // up created the table, down dropped it, update created it again
+        $pdo = new \PDO('sqlite:' . $this->dbPath);
+        $this->assertEquals(1, $pdo->query('SELECT version FROM migration_version')->fetchColumn());
+        $this->assertEquals('users', $pdo->query("SELECT name FROM sqlite_master WHERE name = 'users'")->fetchColumn());
+    }
+
+    public function testResetWithoutBaseSqlFails(): void
+    {
+        unlink($this->testDir . '/base.sql');
+
+        $exitCode = $this->runCommand([
+            'reset',
+            '-c', 'sqlite://' . $this->dbPath,
+            '-p', $this->testDir
+        ]);
+
+        $this->assertEquals(1, $exitCode);
+        $this->assertFileDoesNotExist($this->dbPath);
+    }
 }
