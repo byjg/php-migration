@@ -95,7 +95,10 @@ class MigrateCommand
         }
     }
 
-    private function getMigration(): Migration
+    /**
+     * @param bool $requiresBase Only "reset" runs base.sql, so only it requires the file
+     */
+    private function getMigration(bool $requiresBase = false): Migration
     {
         $connection = $this->getOption('connection', 'c') ?: getenv('MIGRATION_CONNECTION');
         $path = $this->getOption('path', 'p') ?: getenv('MIGRATION_PATH') ?: '.';
@@ -119,9 +122,9 @@ class MigrateCommand
         Migration::registerDatabase(SqliteDatabase::class);
         Migration::registerDatabase(DblibDatabase::class);
 
-        $noBase = isset($this->options['no-base']);
+        $requiresBase = $requiresBase && !isset($this->options['no-base']);
 
-        $migration = new Migration($uri, $path, !$noBase, $migrationTable);
+        $migration = new Migration($uri, $path, $requiresBase, $migrationTable);
 
         if (!isset($this->options['no-transaction'])) {
             $migration->withTransactionEnabled(true);
@@ -154,7 +157,7 @@ class MigrateCommand
 
     private function handleReset(): int
     {
-        $migration = $this->getMigration();
+        $migration = $this->getMigration(true);
         $version = $this->getOptionAsInt('version', 'u');
 
         $this->output("Resetting database" . ($version ? " to version $version" : "") . "...");
@@ -282,7 +285,7 @@ OPTIONS:
 
   --force                   Force migration even if database is in partial state
   --no-transaction          Disable transaction support
-  --no-base                 Skip base.sql validation
+  --no-base                 reset: do not require base.sql
 
   -v, -vv, -vvv            Increase verbosity
   -h, --help               Show this help message

@@ -64,7 +64,7 @@ $migration = new \ByJG\DbMigration\Migration($connectionUri, '/path/to/migration
 
 // Optional: Add progress callback
 $migration->addCallbackProgress(function ($action, $currentVersion, $fileInfo) {
-    echo "$action, $currentVersion, ${fileInfo['description']}\n";
+    echo "$action, $currentVersion, {$fileInfo['description']}\n";
 });
 
 // First run only, pick ONE (see "First run" below):

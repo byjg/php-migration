@@ -21,7 +21,8 @@ Scripts in the `up` and `down` folders must follow the naming convention:
 - Format: `NNNNN[-description].sql`
 - Example: `00042-add-user-table.sql` or `00042.sql`
 
-The number represents the version that the script will migrate to (up) or from (down).
+The number is the version the script migrates the database to. `up/00042.sql` takes the database from 41 to 42,
+and `down/00041.sql` takes it from 42 back to 41.
 
 ## Multi-Developer Workflow
 
