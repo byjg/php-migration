@@ -150,6 +150,42 @@ abstract class BaseDatabase extends TestCase
         $this->assertVersion0();
     }
 
+    public function testUpWithPartialUpStatusThrows(): void
+    {
+        if (!empty($this->skipTest)) {
+            $this->markTestSkipped($this->skipTest);
+        }
+        $this->migrate->reset(1);
+        $this->migrate->getDbCommand()->setVersion(1, MigrationStatus::PartialUp);
+
+        $this->expectException(DatabaseIsIncompleteException::class);
+        $this->migrate->up(2);
+    }
+
+    public function testDownWithPartialDownStatusThrows(): void
+    {
+        if (!empty($this->skipTest)) {
+            $this->markTestSkipped($this->skipTest);
+        }
+        $this->migrate->reset();
+        $this->migrate->getDbCommand()->setVersion(2, MigrationStatus::PartialDown);
+
+        $this->expectException(DatabaseIsIncompleteException::class);
+        $this->migrate->down(1);
+    }
+
+    public function testUpWithPartialUpStatusAndForce(): void
+    {
+        if (!empty($this->skipTest)) {
+            $this->markTestSkipped($this->skipTest);
+        }
+        $this->migrate->reset(1);
+        $this->migrate->getDbCommand()->setVersion(1, MigrationStatus::PartialUp);
+
+        $this->migrate->up(2, true);
+        $this->assertVersion2();
+    }
+
     protected function getExpectedUsersVersion0(): array
     {
         return [
