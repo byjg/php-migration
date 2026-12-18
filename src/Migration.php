@@ -344,7 +344,7 @@ class Migration
         $versionInfo = $this->getCurrentVersion();
         $currentVersion = intval($versionInfo['version']) + $increment;
 
-        if (in_array($versionInfo['status'], [MigrationStatus::PartialUp, MigrationStatus::PartialDown]) && !$force) {
+        if (in_array($versionInfo['status'], [MigrationStatus::PartialUp->value, MigrationStatus::PartialDown->value]) && !$force) {
             throw new DatabaseIsIncompleteException('Database was not fully updated. Use --force for migrate.');
         }
 
