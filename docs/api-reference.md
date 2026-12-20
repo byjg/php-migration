@@ -68,6 +68,9 @@ public function update(?int $upVersion = null, bool $force = false): void
 // Enable/disable transaction support
 public function withTransactionEnabled(bool $enabled = true): static
 
+// Enable/disable using partial statuses
+public function withPartialStatusEnabled(bool $enabled = true): static
+
 // Add progress callback
 public function addCallbackProgress(callable $callable): void
 
@@ -197,3 +200,13 @@ $migration = new \ByJG\DbMigration\Migration(
     'custom_version_table'
 );
 ``` 
+
+### Without Partial Status
+
+When transaction support is disabled, the default behavior in the event of a migration error is to set the migration status to `partial up` or `partial down`. If you explicitly use transactions in your migration scripts, you likely do not need support for partial statuses. You can disable them as follows:
+
+```php
+$migration
+    ->withPartialStatusEnabled(false)
+    ->update();
+```
