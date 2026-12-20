@@ -53,6 +53,8 @@ class Migration
 
     private bool $transaction = false;
 
+    private bool $partialStatusEnabled = true;
+
     /**
      * Migration constructor.
      *
@@ -75,6 +77,19 @@ class Migration
     public function withTransactionEnabled($enabled = true): static
     {
         $this->transaction = $enabled;
+        return $this;
+    }
+
+    /**
+     * Enable (the default) or disable using partial statuses (up and down) during migration.
+     * If disabled, it is strongly recommended to wrap migration scripts in transaction block.
+     *
+     * @param bool $enabled Should partial statuses be used during migration.
+     * @return $this
+     */
+    public function withPartialStatusEnabled(bool $enabled = true): static
+    {
+        $this->partialStatusEnabled = $enabled;
         return $this;
     }
 
@@ -366,7 +381,9 @@ class Migration
                 if ($useTransaction) {
                     $this->getDbDriver()->beginTransaction();
                 }
-                $this->getDbCommand()->setVersion($currentVersion, $increment>0 ? MigrationStatus::PartialUp : MigrationStatus::PartialDown);
+                if ($this->partialStatusEnabled) {
+                    $this->getDbCommand()->setVersion($currentVersion, $increment > 0 ? MigrationStatus::PartialUp : MigrationStatus::PartialDown);
+                }
                 $this->getDbCommand()->executeSql($fileInfo["content"]);
                 $this->getDbCommand()->setVersion($currentVersion, MigrationStatus::Complete);
                 if ($useTransaction) {
