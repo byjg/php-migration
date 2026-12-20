@@ -183,4 +183,19 @@ class MigrationTest extends TestCase
             $this->assertEquals(["version" => '1', "status" => "complete"], $this->object->getCurrentVersion());
         }
     }
+
+    public function testNoPartialIfPartialStatusDisabled(): void
+    {
+        Migration::registerDatabase(SqliteDatabase::class);
+        $this->object = new Migration(new Uri('sqlite:///tmp/test.db'), __DIR__ . '/dirstructure2');
+        $this->object->withPartialStatusEnabled(false);
+        $this->object->reset(1);
+        $this->assertEquals(["version" => '1', "status" => "complete"], $this->object->getCurrentVersion());
+
+        try {
+            $this->object->update();
+        } catch (\PDOException) {
+            $this->assertEquals(["version" => '1', "status" => "complete"], $this->object->getCurrentVersion());
+        }
+    }
 }
