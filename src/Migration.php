@@ -214,6 +214,7 @@ class Migration
         $data = [
             "file" => $file,
             "description" => "no description provided. Pro tip: use `-- @description:` to define one.",
+            "transaction" => true,
             "exists" => false,
             "checksum" => null,
             "content" => null,
@@ -232,6 +233,12 @@ class Migration
 
         if (preg_match("/--\s*@description:\s*(?<name>.*)/", $content, $description)) {
             $data["description"] = $description["name"];
+        }
+
+        if (preg_match("/--\s*@transaction:\s*(?<enabled>(true|false))/", $content, $transaction)) {
+            if ($transaction["enabled"] === "false") {
+                $data["transaction"] = false;
+            }
         }
 
         $data["exists"] = true;
@@ -360,7 +367,7 @@ class Migration
                 call_user_func_array($this->callableProgress, ['migrate', $currentVersion, $fileInfo]);
             }
 
-            $useTransaction = $this->transaction && $this->getDbCommand()->supportsTransaction();
+            $useTransaction = $this->transaction && $fileInfo['transaction'] && $this->getDbCommand()->supportsTransaction();
 
             try {
                 if ($useTransaction) {

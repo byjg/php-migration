@@ -156,7 +156,11 @@ Extending `AbstractDatabase` provides most of them.
 
 ```php
 $uri = new \ByJG\Util\Uri('mysql://user:pass@localhost/database');
-\ByJG\DbMigration\Migration::registerDatabase(\ByJG\DbMigration\Database\MySqlDatabase::class);
+\ByJG\DbMigration\Migration::registerDatabase(\ByJG\DbMigration\Database\MySqlDatabase::class);disable it for specific migration file by adding a SQL comment:
+```sql
+-- @transaction: false
+ALTER TYPE some_enum ADD VALUE 'new_enum_value';
+```
 
 $migration = new \ByJG\DbMigration\Migration($uri, '/migrations');
 $migration->update();
@@ -186,6 +190,12 @@ $migration
     ->withTransactionEnabled(true)
     ->update();
 ```
+
+You can disable transaction for specific migration file using special SQL comment:
+```sql
+-- @transaction: false
+ALTER TYPE some_enum ADD VALUE 'new_enum_value';
+``` 
 
 ### Custom Version Table
 

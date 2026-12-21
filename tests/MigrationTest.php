@@ -103,6 +103,7 @@ class MigrationTest extends TestCase
             [
                 "file" => "non-existent",
                 "description" => "no description provided. Pro tip: use `-- @description:` to define one.",
+                "transaction" => true,
                 "exists" => false,
                 "checksum" => null,
                 "content" => null,
@@ -117,9 +118,10 @@ class MigrationTest extends TestCase
             [
                 "file" => __DIR__ . '/dirstructure/migrations/up/00001.sql',
                 "description" => "this is a test",
+                "transaction" => true,
                 "exists" => true,
-                "checksum" => "55249baf6b70c1d2e9c5362de133b2371d0dc989",
-                "content" => "-- @description: this is a test\n",
+                "checksum" => "a071df89a08f72a934cb4773d521c460647a3464",
+                "content" => "-- @description: this is a test\n-- @transaction: true\n",
             ],
             $this->object->getFileContent(__DIR__ . '/dirstructure/migrations/up/00001.sql')
         );
@@ -131,9 +133,10 @@ class MigrationTest extends TestCase
             [
                 "file" => __DIR__ . '/dirstructure/migrations/up/00002.sql',
                 "description" => "another test",
+                "transaction" => false,
                 "exists" => true,
-                "checksum" => "f20c73a5eb4d29e2f8edae4409a2ccc2b02c6f67",
-                "content" => "--   @description:  another test\n",
+                "checksum" => "13c3b238409931c93a709180ed18cff08b91ce66",
+                "content" => "--   @description:  another test\n--   @transaction:  false\n",
             ],
             $this->object->getFileContent(__DIR__ . '/dirstructure/migrations/up/00002.sql')
         );
@@ -145,11 +148,27 @@ class MigrationTest extends TestCase
             [
                 "file" => __DIR__ . '/dirstructure/migrations/up/00003.sql',
                 "description" => "no description provided. Pro tip: use `-- @description:` to define one.",
+                "transaction" => true,
                 "exists" => true,
                 "checksum" => "da39a3ee5e6b4b0d3255bfef95601890afd80709",
                 "content" => "",
             ],
             $this->object->getFileContent(__DIR__ . '/dirstructure/migrations/up/00003.sql')
+        );
+    }
+
+    public function testGetFileContent_4(): void
+    {
+        $this->assertEquals(
+            [
+                "file" => __DIR__ . '/dirstructure/migrations/up/00004.sql',
+                "description" => "no description provided. Pro tip: use `-- @description:` to define one.",
+                "transaction" => true,
+                "exists" => true,
+                "checksum" => "5ecdb3908de032e8c42e35350b6e161833bb3e9d",
+                "content" => "-- @transaction: no\n",
+            ],
+            $this->object->getFileContent(__DIR__ . '/dirstructure/migrations/up/00004.sql')
         );
     }
 
@@ -182,5 +201,37 @@ class MigrationTest extends TestCase
         } catch (\PDOException $ex) {
             $this->assertEquals(["version" => '1', "status" => "complete"], $this->object->getCurrentVersion());
         }
+    }
+
+    public function testPartialUpdateWithDisabledTransactionInScript(): void
+    {
+        try {
+            Migration::registerDatabase(SqliteDatabase::class);
+            $this->object = new Migration(new Uri('sqlite:///tmp/test.db'), __DIR__ . '/dirstructure3');
+            $this->object->withTransactionEnabled();
+            $this->object->reset();
+        } catch (\PDOException) {
+        }
+        $this->assertEquals(["version" => '1', "status" => "partial up"], $this->object->getCurrentVersion());
+        $this->assertEquals(
+            1,
+            $this->object->getExecutor()->getScalar("SELECT count(0) FROM sqlite_master WHERE type='table' AND name='test2'")
+        );
+    }
+
+    public function testRollbackWithoutDisabledTransactionInScript(): void
+    {
+        try {
+            Migration::registerDatabase(SqliteDatabase::class);
+            $this->object = new Migration(new Uri('sqlite:///tmp/test.db'), __DIR__ . '/dirstructure4');
+            $this->object->withTransactionEnabled();
+            $this->object->reset();
+        } catch (\PDOException) {
+        }
+        $this->assertEquals(["version" => '0', "status" => "complete"], $this->object->getCurrentVersion());
+        $this->assertEquals(
+            0,
+            $this->object->getExecutor()->getScalar("SELECT count(0) FROM sqlite_master WHERE type='table' AND name='test2'")
+        );
     }
 }
