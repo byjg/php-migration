@@ -48,6 +48,14 @@ When multiple developers work on different branches:
      git mv 43-dev.sql 44-dev.sql
      ```
 
+## Transactions
+
+When using transactions (`withTransactionEnabled(true)` or cli without `--no-transaction`), you can disable it for specific migration file using special SQL comment:
+```sql
+-- @transaction: false
+ALTER TYPE some_enum ADD VALUE 'new_enum_value';
+```
+
 ## Script Writing Tips
 
 ### General Tips
