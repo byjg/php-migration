@@ -111,6 +111,8 @@ The `$fileInfo` array contains:
 [
     'file' => string,        // Full path to migration file
     'description' => string, // Migration description
+    'transaction' => bool,   // false if the script has `-- @transaction: false`. It is what the script asks for,
+                             // not whether a transaction is used (they may be disabled or not supported)
     'exists' => bool,        // Whether file exists
     'checksum' => ?string,   // SHA1 hash of file contents (null if the file does not exist)
     'content' => ?string     // File contents (null if the file does not exist)
@@ -156,11 +158,7 @@ Extending `AbstractDatabase` provides most of them.
 
 ```php
 $uri = new \ByJG\Util\Uri('mysql://user:pass@localhost/database');
-\ByJG\DbMigration\Migration::registerDatabase(\ByJG\DbMigration\Database\MySqlDatabase::class);disable it for specific migration file by adding a SQL comment:
-```sql
--- @transaction: false
-ALTER TYPE some_enum ADD VALUE 'new_enum_value';
-```
+\ByJG\DbMigration\Migration::registerDatabase(\ByJG\DbMigration\Database\MySqlDatabase::class);
 
 $migration = new \ByJG\DbMigration\Migration($uri, '/migrations');
 $migration->update();
@@ -191,11 +189,8 @@ $migration
     ->update();
 ```
 
-You can disable transaction for specific migration file using special SQL comment:
-```sql
--- @transaction: false
-ALTER TYPE some_enum ADD VALUE 'new_enum_value';
-``` 
+A script that cannot run inside a transaction can opt out with `-- @transaction: false`. See
+[Transactions](migration-scripts.md#transactions).
 
 ### Custom Version Table
 

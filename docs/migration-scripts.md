@@ -50,11 +50,25 @@ When multiple developers work on different branches:
 
 ## Transactions
 
-When using transactions (`withTransactionEnabled(true)` or cli without `--no-transaction`), you can disable it for specific migration file using special SQL comment:
+With transactions enabled (`withTransactionEnabled()`; the CLI enables them unless `--no-transaction`), each up and
+down script runs in its own transaction, if the database supports it. Some statements cannot run inside a transaction,
+such as `CREATE INDEX CONCURRENTLY` on PostgreSQL. Disable the transaction for that script only with a comment:
+
 ```sql
 -- @transaction: false
-ALTER TYPE some_enum ADD VALUE 'new_enum_value';
+CREATE INDEX CONCURRENTLY idx_users_email ON users (email);
 ```
+
+- The comment must be alone on its line, and the value `true` (the default) or `false`. Any other value throws
+  `InvalidMigrationFile`, and the script does not run.
+- A script can only opt out: `-- @transaction: true` does not enable transactions when they are disabled.
+
+:::warning
+Without a transaction there is no rollback. If the script fails halfway, the statements before the error stay applied
+and the version is recorded as `partial up` (or `partial down`). Apply the rest of the script by hand, then use
+`--force`: it continues with the next script, and does not run the failed one again.
+Keep these scripts small, ideally with a single statement.
+:::
 
 ## Script Writing Tips
 

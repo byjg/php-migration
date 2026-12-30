@@ -22,6 +22,12 @@ $migration->getExecutor()->execute("insert into ...");
 $value = $migration->getExecutor()->getScalar("select ...");
 ```
 
+### Transaction per Script
+- **New `-- @transaction: false` comment**: a script that cannot run inside a transaction (e.g. `CREATE INDEX CONCURRENTLY`
+  on PostgreSQL) opts out of it, and the other scripts keep theirs. See
+  [Transactions](docs/migration-scripts.md#transactions).
+- `Migration::getFileContent()`, and the `$fileInfo` of the progress callback, have a new `transaction` key.
+
 ### Development Environment
 - SQL Server image pinned to `mcr.microsoft.com/mssql/server:2022-latest` with `MSSQL_SA_PASSWORD` environment variable
 - Removed obsolete `version` key from `docker-compose.yml`

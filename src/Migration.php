@@ -208,6 +208,7 @@ class Migration
      * @param null|string $file
      *
      * @return array
+     * @throws InvalidMigrationFile
      */
     public function getFileContent(string|null $file): array
     {
@@ -235,10 +236,13 @@ class Migration
             $data["description"] = $description["name"];
         }
 
-        if (preg_match("/--\s*@transaction:\s*(?<enabled>(true|false))/", $content, $transaction)) {
-            if ($transaction["enabled"] === "false") {
-                $data["transaction"] = false;
-            }
+        // Only a whole comment line counts: the same text inside the SQL data must not change how the script runs
+        if (preg_match('/^[ \t]*--[ \t]*@transaction:[ \t]*(?<enabled>.*?)[ \t]*\r?$/mi', $content, $transaction)) {
+            $data["transaction"] = match (strtolower($transaction["enabled"])) {
+                "true" => true,
+                "false" => false,
+                default => throw new InvalidMigrationFile("Invalid @transaction value '{$transaction["enabled"]}' in '$file': use true or false"),
+            };
         }
 
         $data["exists"] = true;
@@ -367,7 +371,7 @@ class Migration
                 call_user_func_array($this->callableProgress, ['migrate', $currentVersion, $fileInfo]);
             }
 
-            $useTransaction = $this->transaction && $fileInfo['transaction'] && $this->getDbCommand()->supportsTransaction();
+            $useTransaction = $this->transaction && ($fileInfo['transaction'] ?? true) && $this->getDbCommand()->supportsTransaction();
 
             try {
                 if ($useTransaction) {
