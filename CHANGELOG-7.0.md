@@ -23,8 +23,8 @@ $value = $migration->getExecutor()->getScalar("select ...");
 ```
 
 ### Transaction per Script
-- **New `-- @transaction: false` comment**: a script that cannot run inside a transaction (e.g. `CREATE INDEX CONCURRENTLY`
-  on PostgreSQL) opts out of it, and the other scripts keep theirs. See
+- **New `-- @no-transaction` comment**: a script that cannot run inside a transaction (e.g. `CREATE INDEX CONCURRENTLY`
+  on PostgreSQL) opts out of it with this comment at its top, and the other scripts keep theirs. See
   [Transactions](docs/migration-scripts.md#transactions).
 - `Migration::getFileContent()`, and the `$fileInfo` of the progress callback, have a new `transaction` key.
 

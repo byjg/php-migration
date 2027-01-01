@@ -111,7 +111,7 @@ The `$fileInfo` array contains:
 [
     'file' => string,        // Full path to migration file
     'description' => string, // Migration description
-    'transaction' => bool,   // false if the script has `-- @transaction: false`. It is what the script asks for,
+    'transaction' => bool,   // false if the script starts with `-- @no-transaction`. It is what the script asks for,
                              // not whether a transaction is used (they may be disabled or not supported)
     'exists' => bool,        // Whether file exists
     'checksum' => ?string,   // SHA1 hash of file contents (null if the file does not exist)
@@ -189,7 +189,7 @@ $migration
     ->update();
 ```
 
-A script that cannot run inside a transaction can opt out with `-- @transaction: false`. See
+A script that cannot run inside a transaction can opt out with `-- @no-transaction`. See
 [Transactions](migration-scripts.md#transactions).
 
 ### Custom Version Table

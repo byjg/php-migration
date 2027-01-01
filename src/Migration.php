@@ -208,7 +208,6 @@ class Migration
      * @param null|string $file
      *
      * @return array
-     * @throws InvalidMigrationFile
      */
     public function getFileContent(string|null $file): array
     {
@@ -236,13 +235,10 @@ class Migration
             $data["description"] = $description["name"];
         }
 
-        // Only a whole comment line counts: the same text inside the SQL data must not change how the script runs
-        if (preg_match('/^[ \t]*--[ \t]*@transaction:[ \t]*(?<enabled>.*?)[ \t]*\r?$/mi', $content, $transaction)) {
-            $data["transaction"] = match (strtolower($transaction["enabled"])) {
-                "true" => true,
-                "false" => false,
-                default => throw new InvalidMigrationFile("Invalid @transaction value '{$transaction["enabled"]}' in '$file': use true or false"),
-            };
+        // Only the header counts (an optional BOM, blank lines and `--` comments before the first statement): no string can start there,
+        // so the same text inside the SQL data does not change how the script runs
+        if (preg_match('/\A(?:\xEF\xBB\xBF)?(?:[ \t]*(?:--[^\r\n]*)?\R)*?[ \t]*--[ \t]*@no-transaction[ \t]*(?:\R|\z)/i', $content)) {
+            $data["transaction"] = false;
         }
 
         $data["exists"] = true;

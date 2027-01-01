@@ -55,18 +55,25 @@ down script runs in its own transaction, if the database supports it. Some state
 such as `CREATE INDEX CONCURRENTLY` on PostgreSQL. Disable the transaction for that script only with a comment:
 
 ```sql
--- @transaction: false
+-- @no-transaction
 CREATE INDEX CONCURRENTLY idx_users_email ON users (email);
 ```
 
-- The comment must be alone on its line, and the value `true` (the default) or `false`. Any other value throws
-  `InvalidMigrationFile`, and the script does not run.
-- A script can only opt out: `-- @transaction: true` does not enable transactions when they are disabled.
+The comment must be at the top of the script, alone on its line. Only blank lines and other `--` comments can come
+before it. Anywhere else, such as after a statement, inside a string or after a `/* */` comment, it is ignored and
+the script keeps its transaction.
 
 :::warning
 Without a transaction there is no rollback. If the script fails halfway, the statements before the error stay applied
-and the version is recorded as `partial up` (or `partial down`). Apply the rest of the script by hand, then use
-`--force`: it continues with the next script, and does not run the failed one again.
+and the version is recorded as `partial up` (or `partial down`). Apply the rest of the script by hand, mark the
+version as complete, and migrate again as usual:
+
+```sql
+UPDATE migration_version SET status = 'complete';
+```
+
+Do not rely on `--force` for this: it skips the failed script and continues with the next one, but if there is no next
+script the status stays partial.
 Keep these scripts small, ideally with a single statement.
 :::
 

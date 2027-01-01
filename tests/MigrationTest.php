@@ -170,14 +170,24 @@ class MigrationTest extends TestCase
     public static function transactionDirectiveProvider(): array
     {
         return [
-            'false' => ["-- @transaction: false\nselect 1;", false],
-            'true' => ["-- @transaction: true\nselect 1;", true],
-            'any case' => ["-- @Transaction: FALSE\nselect 1;", false],
-            'extra spaces' => ["  --   @transaction:   false  \nselect 1;", false],
-            'windows line ending' => ["-- @description: test\r\n-- @transaction: false\r\nselect 1;", false],
-            'last line, no line ending' => ["select 1;\n-- @transaction: false", false],
-            'inside the SQL data' => ["insert into settings (value) values ('-- @transaction: false');", true],
-            'after a statement' => ["select 1; -- @transaction: false", true],
+            'first line' => ["-- @no-transaction\nselect 1;", false],
+            'no directive' => ["-- @description: test\nselect 1;", true],
+            'any case' => ["-- @No-Transaction\nselect 1;", false],
+            'extra spaces' => ["  --   @no-transaction  \nselect 1;", false],
+            'windows line ending' => ["-- @description: test\r\n-- @no-transaction\r\nselect 1;", false],
+            'after a UTF-8 BOM' => ["\u{FEFF}-- @no-transaction\nselect 1;", false],
+            'after comments and blank lines' => ["\n-- @description: test\n\n-- a comment\n-- @no-transaction\nselect 1;", false],
+            'no line ending' => ["-- @no-transaction", false],
+            'another word' => ["-- @no-transactions\nselect 1;", true],
+            'not alone on its line' => ["-- do not use @no-transaction here\nselect 1;", true],
+            'followed by text' => ["-- @no-transaction is not needed\nselect 1;", true],
+            'after a statement' => ["select 1; -- @no-transaction", true],
+            'on a line after a statement' => ["select 1;\n-- @no-transaction", true],
+            'inside a string' => ["insert into settings (value) values ('-- @no-transaction');", true],
+            'inside a multiline string' => ["insert into settings (value) values ('first line\n-- @no-transaction\nlast line');", true],
+            'inside a dollar-quoted string' => ["create function f() returns text as \$\$\n-- @no-transaction\nselect 'x';\n\$\$ language sql;", true],
+            'inside a tagged dollar-quoted string' => ["-- @description: test\ndo \$body\$\n-- @no-transaction\nbegin end;\n\$body\$;", true],
+            'inside a block comment' => ["/*\n-- @no-transaction\n*/\nselect 1;", true],
         ];
     }
 
@@ -186,20 +196,6 @@ class MigrationTest extends TestCase
     {
         $folder = $this->createScripts(['up/00001.sql' => $sql]);
         $this->assertSame($expected, $this->object->getFileContent("$folder/migrations/up/00001.sql")['transaction']);
-    }
-
-    public static function invalidTransactionDirectiveProvider(): array
-    {
-        return [['no'], ['false123'], ['false, it is an index'], ['']];
-    }
-
-    #[DataProvider('invalidTransactionDirectiveProvider')]
-    public function testInvalidTransactionDirective(string $value): void
-    {
-        $folder = $this->createScripts(['up/00001.sql' => "-- @transaction: $value\nselect 1;"]);
-        $this->expectException(InvalidMigrationFile::class);
-        $this->expectExceptionMessage("Invalid @transaction value '$value'");
-        $this->object->getFileContent("$folder/migrations/up/00001.sql");
     }
 
     public function testReset(): void
@@ -265,21 +261,10 @@ class MigrationTest extends TestCase
         );
     }
 
-    public function testScriptCannotEnableTransactions(): void
-    {
-        $migration = $this->sqliteMigration($this->createScripts([
-            'up/00001.sql' => "-- @transaction: true\n" . $this->failAfterCreating('test1'),
-        ]));
-        $this->assertFails(fn () => $migration->reset());
-
-        $this->assertEquals(["version" => '1', "status" => "partial up"], $migration->getCurrentVersion());
-        $this->assertTableExists(true, $migration, 'test1');
-    }
-
     public function testTransactionIsDecidedPerScript(): void
     {
         $scripts = [
-            'up/00001.sql' => "-- @transaction: false\ncreate table test1 (id int);",
+            'up/00001.sql' => "-- @no-transaction\ncreate table test1 (id int);",
             'up/00002.sql' => $this->failAfterCreating('test2'),
         ];
         $migration = $this->sqliteMigration($this->createScripts($scripts))->withTransactionEnabled();
@@ -291,7 +276,7 @@ class MigrationTest extends TestCase
         $this->assertTableExists(false, $migration, 'test2');
 
         $scripts['up/00002.sql'] = "create table test2 (id int);";
-        $scripts['up/00003.sql'] = "-- @transaction: false\n" . $this->failAfterCreating('test3');
+        $scripts['up/00003.sql'] = "-- @no-transaction\n" . $this->failAfterCreating('test3');
         $migration = $this->sqliteMigration($this->createScripts($scripts))->withTransactionEnabled();
         $this->assertFails(fn () => $migration->reset());
 
@@ -304,28 +289,13 @@ class MigrationTest extends TestCase
     {
         $migration = $this->sqliteMigration($this->createScripts([
             'up/00001.sql' => "create table test1 (id int);",
-            'down/00000.sql' => "-- @transaction: false\n" . $this->failAfterCreating('test2'),
+            'down/00000.sql' => "-- @no-transaction\n" . $this->failAfterCreating('test2'),
         ]))->withTransactionEnabled();
         $migration->reset();
         $this->assertFails(fn () => $migration->down(0));
 
         $this->assertEquals(["version" => '0', "status" => "partial down"], $migration->getCurrentVersion());
         $this->assertTableExists(true, $migration, 'test2');
-    }
-
-    public function testInvalidTransactionDirectiveDoesNotRunTheScript(): void
-    {
-        $migration = $this->sqliteMigration($this->createScripts([
-            'up/00001.sql' => "create table test1 (id int);",
-            'up/00002.sql' => "-- @transaction: no\ncreate table test2 (id int);",
-        ]))->withTransactionEnabled();
-        try {
-            $migration->reset();
-            $this->fail('InvalidMigrationFile was expected');
-        } catch (InvalidMigrationFile) {
-            $this->assertEquals(["version" => '1', "status" => "complete"], $migration->getCurrentVersion());
-            $this->assertTableExists(false, $migration, 'test2');
-        }
     }
 
     public function testSubclassWithoutTheTransactionKeyKeepsTheTransaction(): void
