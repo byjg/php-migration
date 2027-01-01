@@ -62,7 +62,8 @@ class PostgresDatabaseTest extends BaseDatabase
             $this->migrate->reset();
             $this->fail('The script 2 was expected to fail');
         } catch (\PDOException $ex) {
-            $this->assertStringContainsString('cannot run inside a transaction block', $ex->getMessage());
+            // The SQLSTATE, because PostgreSQL translates the message: 25001 = active SQL transaction
+            $this->assertSame('25001', $ex->getCode());
         }
 
         $this->assertEquals(['version' => '1', 'status' => 'complete'], $this->migrate->getCurrentVersion());
