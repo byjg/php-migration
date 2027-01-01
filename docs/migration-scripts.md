@@ -48,6 +48,35 @@ When multiple developers work on different branches:
      git mv 43-dev.sql 44-dev.sql
      ```
 
+## Transactions
+
+With transactions enabled (`withTransactionEnabled()`; the CLI enables them unless `--no-transaction`), each up and
+down script runs in its own transaction, if the database supports it. Some statements cannot run inside a transaction,
+such as `CREATE INDEX CONCURRENTLY` on PostgreSQL. Disable the transaction for that script only with a comment:
+
+```sql
+-- @no-transaction
+CREATE INDEX CONCURRENTLY idx_users_email ON users (email);
+```
+
+The comment must be at the top of the script, alone on its line. Only blank lines and other `--` comments can come
+before it. Anywhere else, such as after a statement, inside a string or after a `/* */` comment, it is ignored and
+the script keeps its transaction.
+
+:::warning
+Without a transaction there is no rollback. If the script fails halfway, the statements before the error stay applied
+and the version is recorded as `partial up` (or `partial down`). Apply the rest of the script by hand, mark the
+version as complete, and migrate again as usual:
+
+```sql
+UPDATE migration_version SET status = 'complete';
+```
+
+Do not rely on `--force` for this: it skips the failed script and continues with the next one, but if there is no next
+script the status stays partial.
+Keep these scripts small, ideally with a single statement.
+:::
+
 ## Script Writing Tips
 
 ### General Tips

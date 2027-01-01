@@ -46,6 +46,32 @@ class PostgresDatabaseTest extends BaseDatabase
         parent::setUp();
     }
 
+    /**
+     * PostgreSQL refuses CREATE INDEX CONCURRENTLY inside a transaction: the script 1 disables it, the script 2 doesn't
+     */
+    public function testScriptThatCannotRunInATransaction(): void
+    {
+        $this->migrate = new Migration(
+            $this->migrate->getDbDriver()->getUri(),
+            __DIR__ . '/fixtures/postgres-no-transaction',
+            true,
+            $this->migrationTable
+        );
+        $this->migrate->withTransactionEnabled();
+        try {
+            $this->migrate->reset();
+            $this->fail('The script 2 was expected to fail');
+        } catch (\PDOException $ex) {
+            // The SQLSTATE, because PostgreSQL translates the message: 25001 = active SQL transaction
+            $this->assertSame('25001', $ex->getCode());
+        }
+
+        $this->assertEquals(['version' => '1', 'status' => 'complete'], $this->migrate->getCurrentVersion());
+        $count = fn (string $index) => (int)$this->migrate->getExecutor()->getScalar("select count(*) from pg_indexes where indexname = '$index'");
+        $this->assertSame(1, $count('idx_users_name'));
+        $this->assertSame(0, $count('idx_users_createdate'));
+    }
+
     public function testDropDatabaseDropsEveryObjectTheMigrationsCreate(): void
     {
         $this->migrate->reset();
